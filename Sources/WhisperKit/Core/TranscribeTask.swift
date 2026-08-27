@@ -217,9 +217,13 @@ open class TranscribeTask {
                     // Filter out zero length segments
                     currentSegments = currentSegments?.filter { $0.end > $0.start }
 
-                    // Update seek point with new (more accurate) segments
+                    // Let word alignment correct a preliminary full-window seek.
                     if let lastSpeechTimestamp = currentSegments?.last?.end {
-                        seek = max(seek, Int(lastSpeechTimestamp * Float(WhisperKit.sampleRate)))
+                        let alignedSeek = Int(lastSpeechTimestamp * Float(WhisperKit.sampleRate))
+                        if alignedSeek > previousSeek {
+                            let usedFullWindow = seek >= previousSeek + segmentSize
+                            seek = usedFullWindow ? alignedSeek : max(seek, alignedSeek)
+                        }
                     }
 
                     if options.verbose {
